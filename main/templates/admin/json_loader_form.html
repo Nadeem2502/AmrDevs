@@ -74,10 +74,13 @@ document.getElementById("jsonUploadForm").addEventListener("submit", async funct
     submitBtn.disabled = true;
     submitBtn.value = "Migrating...";
     progressSection.style.display = "block";
+    progressBar.style.width = "0%";
+    progressBar.innerText = "0%";
     warningList.innerHTML = "";
+    summaryText.innerText = "";
 
     const total = allRecords.length;
-    const batchSize = 25; // Har request mein 25 records -> Vercel timeout nahi aayega
+    const batchSize = 10; // Chhota batch size taaki Vercel timeout ya 4.5MB payload limit cross na ho
     let processed = 0;
     let totalSaved = 0;
     let totalDuplicates = 0;
@@ -92,16 +95,29 @@ document.getElementById("jsonUploadForm").addEventListener("submit", async funct
         try {
             const response = await fetch(window.location.href, {
                 method: "POST",
+                credentials: "same-origin",
                 headers: {
                     "Content-Type": "application/json",
                     "X-CSRFToken": csrfToken,
+                    "X-Requested-With": "XMLHttpRequest",
                 },
                 body: JSON.stringify({ records: chunk }),
             });
 
-            const data = await response.json();
+            const rawText = await response.text();
+            let data;
+
+            try {
+                data = JSON.parse(rawText);
+            } catch (parseErr) {
+                statusText.innerText = `❌ Server Error (HTTP ${response.status}) at record ${i + 1}: ${rawText.slice(0, 180)}`;
+                submitBtn.disabled = false;
+                submitBtn.value = "Start Migration";
+                return;
+            }
+
             if (!response.ok || data.status !== "ok") {
-                statusText.innerText = `❌ Error at record ${i + 1}: ${data.message || "Server timeout or error"}`;
+                statusText.innerText = `❌ Error at record ${i + 1}: ${data.message || "Server error"}`;
                 submitBtn.disabled = false;
                 submitBtn.value = "Start Migration";
                 return;
@@ -112,7 +128,7 @@ document.getElementById("jsonUploadForm").addEventListener("submit", async funct
             totalMissing += data.skipped_missing_related;
 
             if (data.warnings && data.warnings.length) {
-                data.warnings.forEach(w => {
+                data.warnings.forEach((w) => {
                     const li = document.createElement("li");
                     li.innerText = w;
                     warningList.appendChild(li);
@@ -127,7 +143,7 @@ document.getElementById("jsonUploadForm").addEventListener("submit", async funct
             summaryText.innerText = `Saved: ${totalSaved} | Skipped duplicates: ${totalDuplicates} | Skipped missing relations: ${totalMissing}`;
 
         } catch (err) {
-            statusText.innerText = `❌ Request failed at record ${i + 1}: ${err.message}`;
+            statusText.innerText = `❌ Network error at record ${i + 1}: ${err.message}`;
             submitBtn.disabled = false;
             submitBtn.value = "Start Migration";
             return;
