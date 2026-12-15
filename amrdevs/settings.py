@@ -98,32 +98,30 @@ WSGI_APPLICATION = 'amrdevs.wsgi.application'
 
 if PRODUCTION:
     DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': config('DB_NAME'),
-        'USER': config('DB_USER'),
-        'PASSWORD': config('DB_PASS'),
-        'HOST': config('DB_HOST'),
-        'PORT': config('DB_PORT'),
-        'OPTIONS': {
-            'sslmode': 'require',
-                    },
-                }
-            }
-    DATABASES['default']['CONN_MAX_AGE'] = 60
-
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': config('DB_NAME'),
+            'USER': config('DB_USER'),
+            'PASSWORD': config('DB_PASS'),
+            'HOST': config('DB_HOST'),
+            'PORT': config('DB_PORT'),
+            'CONN_MAX_AGE': 0,
+            'OPTIONS': {
+                'sslmode': 'require',
+                'connect_timeout': 5,
+            },
+        }
+    }
     print("✅ Production database settings applied.")
 
-else:  
+else:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db.sqlite3',
-            # 'NAME': BASE_DIR / 'db4.sqlite3',
-            }
+        }
     }
     print("✅ Development database settings applied.")
-
 
 
 
