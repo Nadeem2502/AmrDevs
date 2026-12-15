@@ -27,7 +27,7 @@
                                 <p class="mb-0">{{item.client_profession}}</p>
                             </div>
                             <div class="bg-white rounded-circle ms-3">
-                                <img src="{% if item.client_photo_url %}{{item.client_photo_url}}{% elif item.client_photo %}{{item.client_photo.url}}{% else %}{% static 'img/default_carousel.jpg' %}{% endif %}"
+                                <img src="{% if item.client_photo %}{{item.client_photo.url}}{% elif item.client_photo_url %}{{item.client_photo_url}}{% else %}{% static 'img/default_carousel.jpg' %}{% endif %}"
                                 class="rounded-circle p-2" style="width: 80px; height: 80px; border: 1px solid; border-color: var(--bs-primary);" alt="">
                             </div>
                         </div>

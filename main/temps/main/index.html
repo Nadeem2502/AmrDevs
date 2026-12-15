@@ -38,25 +38,22 @@ Software Development Amroha, Web Design Uttar Pradesh, Mobile App Developers Ind
             <div class="header-carousel-item">
             <div class="header-carousel-item-img-3">
                 <img src="{% if item.image %}{{item.image.url}}{% elif item.image_url %}{{item.image_url}}{% else %}{% static 'img/default_carousel.jpg' %}{% endif %}"
-                 class="img-fluid w-100" alt="{{ item.title }} - AmrDevs Software Solutions"
-                 style="width:100%; height:clamp(260px,40vh,720px); object-fit:cover;">
+                 class="img-fluid w-100" alt="{{ item.title }} - AmrDevs Software Solutions">
             </div>
-            <div class="carousel-caption my-3">
-                <div class="carousel-caption-inner text-center text-md-end p-3 p-md-5"
-                 style="max-width:1340px; margin-inline:auto;
-                    background: linear-gradient(90deg, rgba(0,0,0,0.45), rgba(0,0,0,0.15));
-                    border-radius:10px;">
-                <h1 class="mb-3" style="color:#fff; line-height:1.05; font-size:clamp(1.6rem,5.8vw,3.8rem);">
+            <div class="carousel-caption">
+                <div class="carousel-caption-inner text-center text-md-end p-3 p-md-4"
+                 style="max-width:1200px; margin-inline:auto;">
+                <h1 class="mb-3">
                     {{item.title}}
                 </h1>
-                <p class="mb-4" style="color:#f1f1f1; font-size:clamp(0.95rem,2.4vw,1.25rem);">
+                <p class="mb-4">
                     {{item.description}}
                 </p>
                 <div class="d-flex justify-content-center justify-content-md-end gap-2 flex-wrap">
-                    <a class="btn btn-primary rounded-pill" href="tel:{{ config.phone }}" style="padding:clamp(.45rem,.9vw,.85rem) clamp(.9rem,2.2vw,1.8rem); font-size:clamp(.85rem,1.8vw,1rem);">
+                    <a class="btn btn-primary rounded-pill px-4 py-2" href="tel:{{ config.phone }}">
                         <i class="fas fa-phone-alt me-2"></i> Let's Talk
                     </a>
-                    <a class="btn btn-dark rounded-pill hover-effect" href="https://wa.me/{{ config.phone }}" style="padding:clamp(.45rem,.9vw,.85rem) clamp(.9rem,2.2vw,1.8rem); font-size:clamp(.85rem,1.8vw,1rem);">
+                    <a class="btn btn-dark rounded-pill hover-effect px-4 py-2" href="https://wa.me/{{ config.phone }}">
                         <i class="fab fa-whatsapp me-2"></i> WhatsApp
                     </a>
                 </div>
@@ -68,25 +65,22 @@ Software Development Amroha, Web Design Uttar Pradesh, Mobile App Developers Ind
             <div class="header-carousel-item mx-auto">
             <div class="header-carousel-item-img-2">
                 <img src="{% if item.image %}{{item.image.url}}{% elif item.image_url %}{{item.image_url}}{% else %}{% static 'img/default_carousel.jpg' %}{% endif %}"
-                 class="img-fluid w-100" alt="{{ item.title }} | AmrDevs Services"
-                 style="width:100%; height:clamp(260px,40vh,720px); object-fit:cover;">
+                 class="img-fluid w-100" alt="{{ item.title }} | AmrDevs Services">
             </div>
             <div class="carousel-caption">
-                <div class="carousel-caption-inner text-center p-3 p-md-5"
-                 style="max-width:1300px; margin-inline:auto;
-                    background: linear-gradient(180deg, rgba(0,0,0,0.45), rgba(0,0,0,0.18));
-                    border-radius:10px;">
-                <h1 class="mb-3" style="color:#fff; line-height:1.05; font-size:clamp(1.6rem,5.8vw,3.8rem);">
+                <div class="carousel-caption-inner text-center p-3 p-md-4"
+                 style="max-width:1200px; margin-inline:auto;">
+                <h1 class="mb-3">
                     {{item.title}}
                 </h1>
-                <p class="mb-4" style="color:#f1f1f1; font-size:clamp(.95rem,2.4vw,1.25rem);">
+                <p class="mb-4 mx-auto">
                     {{item.description}}
                 </p>
                 <div class="d-flex justify-content-center gap-2 flex-wrap">
-                    <a class="btn btn-primary rounded-pill" href="tel:{{ config.phone }}" style="padding:clamp(.45rem,.9vw,.85rem) clamp(.9rem,2.2vw,1.8rem); font-size:clamp(.85rem,1.8vw,1rem);">
+                    <a class="btn btn-primary rounded-pill px-4 py-2" href="tel:{{ config.phone }}">
                         <i class="fas fa-phone-alt me-2"></i> Let's Talk
                     </a>
-                    <a class="btn btn-dark rounded-pill hover-effect" href="https://wa.me/{{ config.phone }}" style="padding:clamp(.45rem,.9vw,.85rem) clamp(.9rem,2.2vw,1.8rem); font-size:clamp(.85rem,1.8vw,1rem);">
+                    <a class="btn btn-dark rounded-pill hover-effect px-4 py-2" href="https://wa.me/{{ config.phone }}">
                         <i class="fab fa-whatsapp me-2"></i> WhatsApp
                     </a>
                 </div>
@@ -98,25 +92,22 @@ Software Development Amroha, Web Design Uttar Pradesh, Mobile App Developers Ind
             <div class="header-carousel-item">
             <div class="header-carousel-item-img-1">
                 <img src="{% if item.image %}{{item.image.url}}{% elif item.image_url %}{{item.image_url}}{% else %}{% static 'img/default_carousel.jpg' %}{% endif %}"
-                 class="img-fluid w-100" alt="{{ item.title }} - Custom Software by AmrDevs"
-                 style="width:100%; height:clamp(260px,40vh,720px); object-fit:cover;">
+                 class="img-fluid w-100" alt="{{ item.title }} - Custom Software by AmrDevs">
             </div>
             <div class="carousel-caption">
-                <div class="carousel-caption-inner text-center text-md-start p-3 p-md-5"
-                 style="max-width:1340px; margin-inline:auto;
-                    background: linear-gradient(90deg, rgba(0,0,0,0.45), rgba(0,0,0,0.15));
-                    border-radius:10px;">
-                <h1 class="mb-3 fadeInUp animate__animated" data-animation="fadeInUp" data-delay="1.3s" style="color:#fff; line-height:1.05; font-size:clamp(1.6rem,5.8vw,3.8rem); animation-delay: 1.3s;">
+                <div class="carousel-caption-inner text-center text-md-start p-3 p-md-4"
+                 style="max-width:1200px; margin-inline:auto;">
+                <h1 class="mb-3 fadeInUp animate__animated" data-animation="fadeInUp" data-delay="1.3s" style="animation-delay: 1.3s;">
                     {{item.title}}
                 </h1>
-                <p class="mb-4 fadeInUp animate__animated" data-animation="fadeInUp" data-delay="1.5s" style="color:#f1f1f1; font-size:clamp(.95rem,2.4vw,1.25rem); animation-delay: 1.5s;">
+                <p class="mb-4 fadeInUp animate__animated" data-animation="fadeInUp" data-delay="1.5s" style="animation-delay: 1.5s;">
                     {{item.description}}
                 </p>
                 <div class="d-flex justify-content-center justify-content-md-start gap-2 flex-wrap">
-                    <a class="btn btn-primary rounded-pill" href="tel:{{ config.phone }}" style="padding:clamp(.45rem,.9vw,.85rem) clamp(.9rem,2.2vw,1.8rem); font-size:clamp(.85rem,1.8vw,1rem);">
+                    <a class="btn btn-primary rounded-pill px-4 py-2" href="tel:{{ config.phone }}">
                         <i class="fas fa-phone-alt me-2"></i> Let's Talk
                     </a>
-                    <a class="btn btn-dark rounded-pill hover-effect" href="https://wa.me/{{ config.phone }}" style="padding:clamp(.45rem,.9vw,.85rem) clamp(.9rem,2.2vw,1.8rem); font-size:clamp(.85rem,1.8vw,1rem);">
+                    <a class="btn btn-dark rounded-pill hover-effect px-4 py-2" href="https://wa.me/{{ config.phone }}">
                         <i class="fab fa-whatsapp me-2"></i> WhatsApp
                     </a>
                 </div>

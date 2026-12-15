@@ -14,7 +14,7 @@
             <div class="col-sm-6 col-md-6 col-lg-4 col-xl-3 wow fadeInUp" data-wow-delay="0.1s">
             <div class="team-item rounded h-100 d-flex flex-column">
                 <div class="team-img" style="overflow: hidden; height: 370px;">
-                <img src="{% if item.profile_picture_url %}{{item.profile_picture_url}}{% elif item.profile_picture %}{{item.profile_picture.url}}{% else %}{% static 'img/team_dummy.png' %}{% endif %}"
+                <img src="{% if item.profile_picture %}{{item.profile_picture.url}}{% elif item.profile_picture_url %}{{item.profile_picture_url}}{% else %}{% static 'img/team_dummy.png' %}{% endif %}"
                  class="img-fluid w-100 rounded-top" alt="Image" style="object-fit: cover; object-position: top; height: 100%;">
                 <div class="team-icon">
                     <div class="team-icon-share">
