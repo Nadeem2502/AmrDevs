@@ -11,7 +11,7 @@
 {% block content %}
 <div id="content-main">
     <div class="module" style="padding: 20px;">
-        <form action="." method="post" enctype="multipart/form-data">
+        <form id="jsonUploadForm" action="." method="post" enctype="multipart/form-data">
             {% csrf_token %}
             <div>
                 <h2 style="margin-bottom: 20px;">📤 Upload Backup Data</h2>
@@ -22,10 +22,121 @@
                 </div>
                 
                 <div class="submit-row" style="text-align: left; padding-left: 0;">
-                    <input type="submit" value="Start Migration" class="default" style="float: none;">
+                    <input type="submit" id="submitBtn" value="Start Migration" class="default" style="float: none;">
                 </div>
             </div>
         </form>
+
+        <!-- Live Progress Section -->
+        <div id="progressSection" style="display: none; margin-top: 25px; border-top: 1px solid #eee; padding-top: 20px;">
+            <div style="background: #e0e0e0; border-radius: 4px; height: 26px; overflow: hidden; max-width: 600px;">
+                <div id="progressBar" style="width: 0%; height: 100%; background: #417690; color: #fff; text-align: center; line-height: 26px; font-weight: bold; transition: width 0.2s;">
+                    0%
+                </div>
+            </div>
+            <p id="statusText" style="margin-top: 10px; font-weight: bold;"></p>
+            <p id="summaryText" style="margin-top: 5px;"></p>
+            <ul id="warningList" style="margin-top: 10px; color: #ba2121;"></ul>
+        </div>
     </div>
 </div>
+
+<script>
+document.getElementById("jsonUploadForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+
+    const fileInput = document.querySelector('input[type="file"]');
+    const submitBtn = document.getElementById("submitBtn");
+    const progressSection = document.getElementById("progressSection");
+    const progressBar = document.getElementById("progressBar");
+    const statusText = document.getElementById("statusText");
+    const summaryText = document.getElementById("summaryText");
+    const warningList = document.getElementById("warningList");
+
+    if (!fileInput || !fileInput.files.length) {
+        alert("Please select a JSON file first.");
+        return;
+    }
+
+    let allRecords;
+    try {
+        const fileText = await fileInput.files[0].text();
+        allRecords = JSON.parse(fileText);
+        if (!Array.isArray(allRecords)) {
+            alert("Invalid JSON format: Expected a list of fixture objects.");
+            return;
+        }
+    } catch (err) {
+        alert("Invalid JSON file: " + err.message);
+        return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.value = "Migrating...";
+    progressSection.style.display = "block";
+    warningList.innerHTML = "";
+
+    const total = allRecords.length;
+    const batchSize = 25; // Har request mein 25 records -> Vercel timeout nahi aayega
+    let processed = 0;
+    let totalSaved = 0;
+    let totalDuplicates = 0;
+    let totalMissing = 0;
+
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    statusText.innerText = `Found ${total} records. Starting migration...`;
+
+    for (let i = 0; i < total; i += batchSize) {
+        const chunk = allRecords.slice(i, i + batchSize);
+
+        try {
+            const response = await fetch(window.location.href, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken,
+                },
+                body: JSON.stringify({ records: chunk }),
+            });
+
+            const data = await response.json();
+            if (!response.ok || data.status !== "ok") {
+                statusText.innerText = `❌ Error at record ${i + 1}: ${data.message || "Server timeout or error"}`;
+                submitBtn.disabled = false;
+                submitBtn.value = "Start Migration";
+                return;
+            }
+
+            totalSaved += data.saved;
+            totalDuplicates += data.skipped_duplicates;
+            totalMissing += data.skipped_missing_related;
+
+            if (data.warnings && data.warnings.length) {
+                data.warnings.forEach(w => {
+                    const li = document.createElement("li");
+                    li.innerText = w;
+                    warningList.appendChild(li);
+                });
+            }
+
+            processed += chunk.length;
+            const percent = Math.round((processed / total) * 100);
+            progressBar.style.width = percent + "%";
+            progressBar.innerText = percent + "%";
+            statusText.innerText = `Migrating: ${processed} / ${total} records...`;
+            summaryText.innerText = `Saved: ${totalSaved} | Skipped duplicates: ${totalDuplicates} | Skipped missing relations: ${totalMissing}`;
+
+        } catch (err) {
+            statusText.innerText = `❌ Request failed at record ${i + 1}: ${err.message}`;
+            submitBtn.disabled = false;
+            submitBtn.value = "Start Migration";
+            return;
+        }
+    }
+
+    statusText.innerText = `✅ Data Load Complete! (${processed} / ${total} processed)`;
+    submitBtn.disabled = false;
+    submitBtn.value = "Start Migration";
+});
+</script>
 {% endblock %}

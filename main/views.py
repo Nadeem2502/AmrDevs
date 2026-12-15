@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ObjectDoesNotExist
 from .forms import JsonUploadForm
+import json
 
 # Create your views here.
 
@@ -147,54 +148,104 @@ def handler(request):
     return JsonResponse({"status": "migrations applied", "result": str(result)})
 
 
+# @staff_member_required
+# def json_data_loader_view(request):
+#     """Custom view to handle JSON file upload and deserialization with error skipping."""
+    
+#     if request.method == 'POST':
+#         form = JsonUploadForm(request.POST, request.FILES)
+#         if form.is_valid():
+#             uploaded_file = request.FILES['json_file']
+            
+#             # Read the file content into memory
+#             try:
+#                 # Use BytesIO to handle the file content
+#                 file_content = uploaded_file.read()
+#                 # Assuming the file is UTF-8 encoded
+#                 objects = list(deserialize('json', file_content.decode('utf-8')))
+#             except Exception as e:
+#                 messages.error(request, f"Error reading or deserializing file: {e}")
+#                 return render(request, 'admin/json_loader_form.html', {'form': form, 'title': 'JSON Data Loader'})
+
+#             skipped_duplicates = 0
+#             skipped_missing_related = 0
+#             saved = 0
+            
+#             # --- CORE LOGIC FROM YOUR MANAGEMENT COMMAND ---
+#             for obj in objects:
+#                 try:
+#                     obj.save()
+#                     saved += 1
+#                 except IntegrityError:
+#                     skipped_duplicates += 1
+#                 except (ContentType.DoesNotExist, ObjectDoesNotExist) as e:
+#                     skipped_missing_related += 1
+#                 except Exception as e:
+#                     messages.warning(request, f"Unexpected error for {obj.object.__class__.__name__}: {e}")
+#             # --- END CORE LOGIC ---
+            
+#             # Display results to the user
+#             messages.success(request, 
+#                 f"Data Load Complete. Saved: {saved}, Skipped duplicates: {skipped_duplicates}, Skipped missing relations: {skipped_missing_related}."
+#             )
+#             # Redirect to GET to prevent form resubmission
+#             return redirect('json_data_loader')
+
+#     else:
+#         form = JsonUploadForm()
+
+#     return render(request, 'admin/json_loader_form.html', {
+#         'form': form,
+#         'title': 'JSON Data Loader',
+#         'site_header': 'AmrDevs Admin' # Optional: Customize admin header
+#     })
+
+
 @staff_member_required
 def json_data_loader_view(request):
-    """Custom view to handle JSON file upload and deserialization with error skipping."""
-    
-    if request.method == 'POST':
-        form = JsonUploadForm(request.POST, request.FILES)
-        if form.is_valid():
-            uploaded_file = request.FILES['json_file']
-            
-            # Read the file content into memory
+    """Handles chunked JSON deserialization with live progress & error skipping."""
+
+    # AJAX Chunked Upload (Vercel 504 Timeout se bachne ke liye)
+    if request.method == 'POST' and request.content_type == 'application/json':
+        try:
+            payload = json.loads(request.body.decode('utf-8'))
+            chunk_data = payload.get('records', [])
+            if not chunk_data:
+                return JsonResponse({'status': 'error', 'message': 'Empty batch'}, status=400)
+
+            # Chunk ko wapas JSON string banakar Django deserialize ko dein
+            objects = list(deserialize('json', json.dumps(chunk_data)))
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': f'Deserialization error: {e}'}, status=400)
+
+        saved = 0
+        skipped_duplicates = 0
+        skipped_missing_related = 0
+        warnings = []
+
+        for obj in objects:
             try:
-                # Use BytesIO to handle the file content
-                file_content = uploaded_file.read()
-                # Assuming the file is UTF-8 encoded
-                objects = list(deserialize('json', file_content.decode('utf-8')))
+                obj.save()
+                saved += 1
+            except IntegrityError:
+                skipped_duplicates += 1
+            except (ContentType.DoesNotExist, ObjectDoesNotExist):
+                skipped_missing_related += 1
             except Exception as e:
-                messages.error(request, f"Error reading or deserializing file: {e}")
-                return render(request, 'admin/json_loader_form.html', {'form': form, 'title': 'JSON Data Loader'})
+                warnings.append(f"{obj.object.__class__.__name__}: {e}")
 
-            skipped_duplicates = 0
-            skipped_missing_related = 0
-            saved = 0
-            
-            # --- CORE LOGIC FROM YOUR MANAGEMENT COMMAND ---
-            for obj in objects:
-                try:
-                    obj.save()
-                    saved += 1
-                except IntegrityError:
-                    skipped_duplicates += 1
-                except (ContentType.DoesNotExist, ObjectDoesNotExist) as e:
-                    skipped_missing_related += 1
-                except Exception as e:
-                    messages.warning(request, f"Unexpected error for {obj.object.__class__.__name__}: {e}")
-            # --- END CORE LOGIC ---
-            
-            # Display results to the user
-            messages.success(request, 
-                f"Data Load Complete. Saved: {saved}, Skipped duplicates: {skipped_duplicates}, Skipped missing relations: {skipped_missing_related}."
-            )
-            # Redirect to GET to prevent form resubmission
-            return redirect('json_data_loader')
+        return JsonResponse({
+            'status': 'ok',
+            'saved': saved,
+            'skipped_duplicates': skipped_duplicates,
+            'skipped_missing_related': skipped_missing_related,
+            'warnings': warnings,
+        })
 
-    else:
-        form = JsonUploadForm()
-
+    # Normal GET request
+    form = JsonUploadForm()
     return render(request, 'admin/json_loader_form.html', {
         'form': form,
         'title': 'JSON Data Loader',
-        'site_header': 'AmrDevs Admin' # Optional: Customize admin header
+        'site_header': 'AmrDevs Admin',
     })
