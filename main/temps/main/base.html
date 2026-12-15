@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+git<!DOCTYPE html>
 <html lang="en">
     {% load static %}
     <head>
@@ -18,7 +18,7 @@
         <meta property="og:url" content="{{ request.build_absolute_uri }}">
         <meta property="og:title" content="{% block og_title %}AmrDevs | Building the Future of Software{% endblock %}">
         <meta property="og:description" content="{% block og_description %}Transform your business with bespoke software, mobile apps, and automated tools by AmrDevs.{% endblock %}">
-        <meta property="og:image" content="{% if config.favicon_url %}{{ config.favicon_url }}{% elif config.logo %}{{ config.logo.url }}{% else %}{% static 'img/og-image.jpg' %}{% endif %}">
+        <meta property="og:image" content="{% if config.logo %}{{ config.logo.url }}{% elif config.favicon %}{{ config.favicon.url }}{% elif config.favicon_url %}{{ config.favicon_url }}{% else %}{% static 'img/og-image.jpg' %}{% endif %}">
 
         <meta name="twitter:card" content="summary_large_image">
         <meta name="twitter:title" content="AmrDevs | Software & AI Agency">
@@ -36,10 +36,10 @@
         <link href="{% static 'lib/owlcarousel/assets/owl.carousel.min.css' %}" rel="stylesheet">
         <link href="{% static 'lib/lightbox/css/lightbox.min.css' %}" rel="stylesheet">
 
-        {% if config.favicon_url %}
-            <link href="{{ config.favicon_url }}" rel="icon">
-        {% elif config.favicon %}
+        {% if config.favicon %}
             <link href="{{ config.favicon.url }}" rel="icon">
+        {% elif config.favicon_url %}
+            <link href="{{ config.favicon_url }}" rel="icon">
         {% else %}
             <link href="{% static 'default_favicon.ico' %}" rel="icon">
         {% endif %}
@@ -83,10 +83,10 @@
             <div class="px-0">
                 <nav class="navbar navbar-expand-lg navbar-dark bg-white py-0 px-4">
                     <a href="{% url 'index' %}" class="navbar-brand p-0">
-                        {% if config.logo_url %}
-                            <img src="{{config.logo_url}}" alt="AmrDevs - Software Development Company Logo" style="height:70px;width:120px;">
-                        {% elif config.logo %}
+                        {% if config.logo %}
                             <img src="{{config.logo.url}}" alt="AmrDevs Logo" style="height:70px;width:120px;">
+                        {% elif config.logo_url %}
+                            <img src="{{config.logo_url}}" alt="AmrDevs - Software Development Company Logo" style="height:70px;width:120px;">
                         {% else %}
                             <h1 class="text-primary m-0"><i class="fas fa-donate me-3"></i>{{config.short_title|default:"AmrDevs"}}</h1>
                         {% endif %}

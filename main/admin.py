@@ -26,6 +26,7 @@ MY_APPS = {
     "jobportal",
     "accounts",
     "core",
+    "main",
 }
 
 for model in all_models:

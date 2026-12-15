@@ -37,7 +37,7 @@ Software Development Amroha, Web Design Uttar Pradesh, Mobile App Developers Ind
             {% if forloop.counter|divisibleby:3 %}
             <div class="header-carousel-item">
             <div class="header-carousel-item-img-3">
-                <img src="{% if item.image_url %}{{item.image_url}}{% elif item.image %}{{item.image.url}}{% else %}{% static 'img/default_carousel.jpg' %}{% endif %}"
+                <img src="{% if item.image %}{{item.image.url}}{% elif item.image_url %}{{item.image_url}}{% else %}{% static 'img/default_carousel.jpg' %}{% endif %}"
                  class="img-fluid w-100" alt="{{ item.title }} - AmrDevs Software Solutions"
                  style="width:100%; height:clamp(260px,40vh,720px); object-fit:cover;">
             </div>
@@ -67,7 +67,7 @@ Software Development Amroha, Web Design Uttar Pradesh, Mobile App Developers Ind
             {% elif forloop.counter|divisibleby:2 %}
             <div class="header-carousel-item mx-auto">
             <div class="header-carousel-item-img-2">
-                <img src="{% if item.image_url %}{{item.image_url}}{% elif item.image %}{{item.image.url}}{% else %}{% static 'img/default_carousel.jpg' %}{% endif %}"
+                <img src="{% if item.image %}{{item.image.url}}{% elif item.image_url %}{{item.image_url}}{% else %}{% static 'img/default_carousel.jpg' %}{% endif %}"
                  class="img-fluid w-100" alt="{{ item.title }} | AmrDevs Services"
                  style="width:100%; height:clamp(260px,40vh,720px); object-fit:cover;">
             </div>
@@ -97,7 +97,7 @@ Software Development Amroha, Web Design Uttar Pradesh, Mobile App Developers Ind
             {% else %}
             <div class="header-carousel-item">
             <div class="header-carousel-item-img-1">
-                <img src="{% if item.image_url %}{{item.image_url}}{% elif item.image %}{{item.image.url}}{% else %}{% static 'img/default_carousel.jpg' %}{% endif %}"
+                <img src="{% if item.image %}{{item.image.url}}{% elif item.image_url %}{{item.image_url}}{% else %}{% static 'img/default_carousel.jpg' %}{% endif %}"
                  class="img-fluid w-100" alt="{{ item.title }} - Custom Software by AmrDevs"
                  style="width:100%; height:clamp(260px,40vh,720px); object-fit:cover;">
             </div>
@@ -147,10 +147,10 @@ Software Development Amroha, Web Design Uttar Pradesh, Mobile App Developers Ind
                                 </div>
                             </div>
                             <div class="project-img">
-                                <img src="{% if item.cover_image_url %}{{item.cover_image_url}}{% elif item.cover_image %}{{item.cover_image.url}}{% else %}{% static 'img/default_carousel.jpg' %}{% endif %}"
+                                <img src="{% if item.cover_image %}{{item.cover_image.url}}{% elif item.cover_image_url %}{{item.cover_image_url}}{% else %}{% static 'img/default_carousel.jpg' %}{% endif %}"
                                  class="img-fluid w-100 rounded" alt="{{ item.title }} | AmrDevs Tech Insights">
                                 <div class="blog-plus-icon">
-                                    <a href="{% if item.cover_image_url %}{{item.cover_image_url}}{% elif item.cover_image %}{{item.cover_image.url}}{% else %}{% static 'img/default_carousel.jpg' %}{% endif %}"
+                                    <a href="{% if item.cover_image %}{{item.cover_image.url}}{% elif item.cover_image_url %}{{item.cover_image_url}}{% else %}{% static 'img/default_carousel.jpg' %}{% endif %}"
                                      data-lightbox="blog-{{ item.id }}" class="btn btn-primary btn-md-square rounded-pill"><i class="fas fa-plus fa-1x"></i></a>
                                 </div>
                             </div>
