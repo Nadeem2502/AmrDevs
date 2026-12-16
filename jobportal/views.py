@@ -215,6 +215,81 @@ from common.utils import background_email_task
 
 
 # NOTE :  Its working code but we are using the above code with threading for better performance
+
+
+# @login_required(login_url='/')
+# def send_mail(request):
+#     if request.method == 'POST':
+#         subject = request.POST.get('subject', '').strip()
+#         cover_letter = request.POST.get('cover_letter', '').strip()
+#         recipients_raw = request.POST.get('recipients', '')
+#         recipients = list(set([r.strip() for r in recipients_raw.split(',') if r.strip()]))
+
+#         uploaded_file = request.FILES.get('resume_file')
+#         selected_resume_id = request.POST.get('resume_select')
+        
+#         resume_path = None
+#         original_filename = "Resume.pdf"
+#         is_temp_file = False
+
+#         # Determine file path AND original clean name
+#         if uploaded_file:
+#             original_filename = uploaded_file.name
+#             filename = f"tmp_{uuid.uuid4()}_{original_filename}"
+#             saved_path = default_storage.save(f'temp_resumes/{filename}', ContentFile(uploaded_file.read()))
+#             resume_path = os.path.join(settings.MEDIA_ROOT, saved_path)
+#             is_temp_file = True
+#         elif selected_resume_id:
+#             res_obj = Resume.objects.get(pk=selected_resume_id)
+#             resume_path = res_obj.file.path
+#             original_filename = os.path.basename(res_obj.file.name)
+#         else:
+#             res_obj = Resume.objects.last()
+#             if res_obj:
+#                 resume_path = res_obj.file.path
+#                 original_filename = os.path.basename(res_obj.file.name)
+
+#         job_id = str(uuid.uuid4())
+#         provider_settings = settings.EMAIL_PROVIDERS.get("jobportal", {})
+        
+#         BulkJobAppliedLog.objects.create(job_id=job_id, total_applications=len(recipients), sender_email=provider_settings["USER"])
+
+#         thread = threading.Thread(
+#             target=background_email_task,
+#             args=(job_id, subject, cover_letter, recipients, provider_settings["USER"], resume_path, original_filename, is_temp_file, provider_settings)
+#         )
+#         thread.start()
+
+#         return render(request, 'jobportal/success.html', {
+#             'job_id': job_id, 
+#             'count': len(recipients),
+#             'send_another_mail': f'<a href="{reverse("send_mail")}">Send another batch</a>'
+#         })
+
+#     context = {
+#         'resumes': list(Resume.objects.filter(status=True).values('name','id')),
+#         'subjects': list(EmailTemplate.objects.all().values('subject','body','id'))
+#     }
+#     return render(request, 'jobportal/send_mail.html', context)
+
+
+import os
+import tempfile
+import requests
+
+def _download_to_tmp(file_url, fallback_name="Resume.pdf"):
+    """Supabase URL se file download karke Vercel ke writable /tmp directory mein save karta hai."""
+    clean_url = file_url.split("?")[0]
+    original_filename = os.path.basename(clean_url) or fallback_name
+    tmp_dir = tempfile.gettempdir()  # Vercel / Linux par '/tmp' return karta hai
+    tmp_path = os.path.join(tmp_dir, f"tmp_{uuid.uuid4()}_{original_filename}")
+
+    resp = requests.get(file_url, timeout=15)
+    resp.raise_for_status()
+    with open(tmp_path, "wb") as f:
+        f.write(resp.content)
+
+    return tmp_path, original_filename
 @login_required(login_url='/')
 def send_mail(request):
     if request.method == 'POST':
@@ -225,48 +300,77 @@ def send_mail(request):
 
         uploaded_file = request.FILES.get('resume_file')
         selected_resume_id = request.POST.get('resume_select')
-        
+
         resume_path = None
         original_filename = "Resume.pdf"
         is_temp_file = False
 
-        # Determine file path AND original clean name
+        # 1. Direct uploaded file -> /tmp mein save karein (Vercel read-only media se bachne ke liye)
         if uploaded_file:
             original_filename = uploaded_file.name
-            filename = f"tmp_{uuid.uuid4()}_{original_filename}"
-            saved_path = default_storage.save(f'temp_resumes/{filename}', ContentFile(uploaded_file.read()))
-            resume_path = os.path.join(settings.MEDIA_ROOT, saved_path)
+            tmp_dir = tempfile.gettempdir()
+            resume_path = os.path.join(tmp_dir, f"tmp_{uuid.uuid4()}_{original_filename}")
+            with open(resume_path, "wb") as f:
+                for chunk in uploaded_file.chunks():
+                    f.write(chunk)
             is_temp_file = True
-        elif selected_resume_id:
-            res_obj = Resume.objects.get(pk=selected_resume_id)
-            resume_path = res_obj.file.path
-            original_filename = os.path.basename(res_obj.file.name)
+
+        # 2. Dropdown se selected resume ya default last active resume
         else:
-            res_obj = Resume.objects.last()
+            res_obj = (
+                Resume.objects.filter(pk=selected_resume_id).first()
+                if selected_resume_id
+                else Resume.objects.filter(status=True).last()
+            )
             if res_obj:
-                resume_path = res_obj.file.path
-                original_filename = os.path.basename(res_obj.file.name)
+                if settings.PRODUCTION and getattr(res_obj, 'file_url', None):
+                    resume_path, original_filename = _download_to_tmp(
+                        res_obj.file_url,
+                        fallback_name=f"{res_obj.name}.pdf"
+                    )
+                    is_temp_file = True  # /tmp file bhejne ke baad cleanup ho jayegi
+                elif res_obj.file:
+                    resume_path = res_obj.file.path
+                    original_filename = os.path.basename(res_obj.file.name)
 
         job_id = str(uuid.uuid4())
         provider_settings = settings.EMAIL_PROVIDERS.get("jobportal", {})
-        
-        BulkJobAppliedLog.objects.create(job_id=job_id, total_applications=len(recipients), sender_email=provider_settings["USER"])
+
+        BulkJobAppliedLog.objects.create(
+            job_id=job_id,
+            total_applications=len(recipients),
+            sender_email=provider_settings["USER"]
+        )
 
         thread = threading.Thread(
             target=background_email_task,
-            args=(job_id, subject, cover_letter, recipients, provider_settings["USER"], resume_path, original_filename, is_temp_file, provider_settings)
+            args=(
+                job_id,
+                subject,
+                cover_letter,
+                recipients,
+                provider_settings["USER"],
+                resume_path,
+                original_filename,
+                is_temp_file,
+                provider_settings
+            )
         )
         thread.start()
 
+        # Vercel serverless response return karne se pehle thread freeze na kar de
+        if settings.PRODUCTION:
+            thread.join(timeout=25)
+
         return render(request, 'jobportal/success.html', {
-            'job_id': job_id, 
+            'job_id': job_id,
             'count': len(recipients),
             'send_another_mail': f'<a href="{reverse("send_mail")}">Send another batch</a>'
         })
 
     context = {
-        'resumes': list(Resume.objects.filter(status=True).values('name','id')),
-        'subjects': list(EmailTemplate.objects.all().values('subject','body','id'))
+        'resumes': list(Resume.objects.filter(status=True).values('name', 'id')),
+        'subjects': list(EmailTemplate.objects.all().values('subject', 'body', 'id'))
     }
     return render(request, 'jobportal/send_mail.html', context)
 
