@@ -4,32 +4,39 @@ from django.db import models
 from django.db.models.signals import pre_save, post_delete
 from django.dispatch import receiver
 from tinymce.models import HTMLField
-
+from main import models as main_models
+from django.conf import settings
 
 class Resume(models.Model):
-    # @staticmethod
     def filepath(instance, filename):
-        # Use instance.pk when available (for existing objects); otherwise generate a temporary unique prefix
-        # to avoid saving filenames containing 'None'.
         prefix = f"{instance.pk}" if instance.pk else f"{uuid4().hex}"
         return f"resumes/{prefix}/{filename}"
 
     name = models.CharField(max_length=100)
-    file = models.FileField(upload_to=filepath)
+    file = models.FileField(upload_to=filepath, null=True, blank=True)
+    file_url = models.URLField(max_length=500, null=True, blank=True)
     status = models.BooleanField(default=True)
 
     def __str__(self):
         return self.name
 
-    def delete(self, using=None, keep_parents=False):
-        # Ensure file removed when model is deleted programmatically or via admin
-        if self.file:
-            try:
-                self.file.delete(save=False)
-            except Exception:
-                pass
-        return super().delete(using=using, keep_parents=keep_parents)
+    def delete(self, *args, **kwargs):
+        if settings.PRODUCTION:
+            fields_to_delete = ['file_url']
+            main_models.Configuration.delete_files_from_supabase(self, fields_to_delete)
+        else:
+            fields_to_delete = ['file']
+            main_models.Configuration.delete_file_from_local(Resume, fields_to_delete)
+        super().delete(*args, **kwargs)
 
+    def save(self, *args, **kwargs):
+        fields_to_upload = [('file', 'resumes', 'file_url')]
+        if settings.PRODUCTION:
+            main_models.Configuration.upload_files_to_supabase(self, fields_to_upload)
+            main_models.Configuration.delete_unused_files_from_supabase(self, Resume, fields_to_upload)
+        else:
+            main_models.Configuration.delete_unused_files_from_local(self, Resume, fields_to_upload)
+        super().save(*args, **kwargs)
 
 # Delete file on model delete (covers other deletion paths and ensures cleanup)
 @receiver(post_delete, sender=Resume)

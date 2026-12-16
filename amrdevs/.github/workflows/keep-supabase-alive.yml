@@ -1,0 +1,12 @@
+name: Keep Supabase Alive
+on:
+  schedule:
+    - cron: '0 0 */3 * *' # Har 3 din mein ek baar
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase Storage
+        run: curl -I -s https://oahmpwdnzwwunnwuwvla.supabase.co/storage/v1/object/public/amrdevs/carousel_images/carousel-1.jpg
