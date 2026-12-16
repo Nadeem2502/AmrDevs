@@ -141,6 +141,8 @@ def team(request):
 
 from django.core.management import call_command
 from django.http import JsonResponse
+from django.db import IntegrityError, connection
+from django.core.management.color import no_style
 
 def handler(request):
     call_command('makemigrations')
@@ -148,57 +150,17 @@ def handler(request):
     return JsonResponse({"status": "migrations applied", "result": str(result)})
 
 
-# @staff_member_required
-# def json_data_loader_view(request):
-#     """Custom view to handle JSON file upload and deserialization with error skipping."""
-    
-#     if request.method == 'POST':
-#         form = JsonUploadForm(request.POST, request.FILES)
-#         if form.is_valid():
-#             uploaded_file = request.FILES['json_file']
-            
-#             # Read the file content into memory
-#             try:
-#                 # Use BytesIO to handle the file content
-#                 file_content = uploaded_file.read()
-#                 # Assuming the file is UTF-8 encoded
-#                 objects = list(deserialize('json', file_content.decode('utf-8')))
-#             except Exception as e:
-#                 messages.error(request, f"Error reading or deserializing file: {e}")
-#                 return render(request, 'admin/json_loader_form.html', {'form': form, 'title': 'JSON Data Loader'})
 
-#             skipped_duplicates = 0
-#             skipped_missing_related = 0
-#             saved = 0
-            
-#             # --- CORE LOGIC FROM YOUR MANAGEMENT COMMAND ---
-#             for obj in objects:
-#                 try:
-#                     obj.save()
-#                     saved += 1
-#                 except IntegrityError:
-#                     skipped_duplicates += 1
-#                 except (ContentType.DoesNotExist, ObjectDoesNotExist) as e:
-#                     skipped_missing_related += 1
-#                 except Exception as e:
-#                     messages.warning(request, f"Unexpected error for {obj.object.__class__.__name__}: {e}")
-#             # --- END CORE LOGIC ---
-            
-#             # Display results to the user
-#             messages.success(request, 
-#                 f"Data Load Complete. Saved: {saved}, Skipped duplicates: {skipped_duplicates}, Skipped missing relations: {skipped_missing_related}."
-#             )
-#             # Redirect to GET to prevent form resubmission
-#             return redirect('json_data_loader')
+def _reset_sequences_for_models(model_classes):
+    """Given model classes ke PostgreSQL primary key sequences ko MAX(id) par reset karta hai."""
+    if connection.vendor != 'postgresql' or not model_classes:
+        return
 
-#     else:
-#         form = JsonUploadForm()
-
-#     return render(request, 'admin/json_loader_form.html', {
-#         'form': form,
-#         'title': 'JSON Data Loader',
-#         'site_header': 'AmrDevs Admin' # Optional: Customize admin header
-#     })
+    statements = connection.ops.sequence_reset_sql(no_style(), list(model_classes))
+    if statements:
+        with connection.cursor() as cursor:
+            for sql in statements:
+                cursor.execute(sql)
 
 
 @staff_member_required
@@ -222,17 +184,25 @@ def json_data_loader_view(request):
         skipped_duplicates = 0
         skipped_missing_related = 0
         warnings = []
+        touched_models = set()
 
         for obj in objects:
             try:
                 obj.save()
                 saved += 1
+                touched_models.add(obj.object.__class__)
             except IntegrityError:
                 skipped_duplicates += 1
             except (ContentType.DoesNotExist, ObjectDoesNotExist):
                 skipped_missing_related += 1
             except Exception as e:
                 warnings.append(f"{obj.object.__class__.__name__}: {e}")
+
+        # Sirf is chunk mein save hue models ke PostgreSQL ID sequences reset karein
+        try:
+            _reset_sequences_for_models(touched_models)
+        except Exception as e:
+            warnings.append(f"Sequence reset warning: {e}")
 
         return JsonResponse({
             'status': 'ok',
